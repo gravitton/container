@@ -6,9 +6,6 @@ import (
 	"sync"
 )
 
-// minRing is the length of the first ring a push allocates, a power of two as every ring is.
-const minRing = 4
-
 // Deque is a double-ended queue of elements of type E, held in order from its front to its back
 // on a ring that grows by doubling. Unlike the other containers it changes in place and is used
 // through a pointer: a copy shares the ring but not its ends, so a deque is never copied once
@@ -150,6 +147,9 @@ func (d *Deque[E]) All() iter.Seq2[int, E] {
 func (d *Deque[E]) IsEmpty() bool {
 	return d.len == 0
 }
+
+// minRing is the length of the first ring a push allocates, a power of two as every ring is.
+const minRing = 4
 
 // dequeIndexError is the panic of [Deque.At] for an index outside the deque. It formats its
 // message only when printed, which keeps At small enough to inline.
