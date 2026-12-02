@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased](https://github.com/gravitton/container/compare/v1.1.0...main)
 
+### Changed
+- Require `geometry` v1.24.0
+
 ## [v1.1.0](https://github.com/gravitton/container/compare/v1.0.2...v1.1.0) (2026-11-22)
 
 ### Added
