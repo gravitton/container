@@ -15,7 +15,7 @@
 [![Go Version][ico-go-version]][link-go]
 [![Software License][ico-license]][link-licence]
 
-Generic containers: a 2D array indexed by points, an immutable sorted set and a double-ended queue
+Generic containers the standard library leaves out
 
 <hr>
 
