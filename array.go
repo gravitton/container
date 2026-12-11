@@ -15,8 +15,8 @@ import (
 // what S holds; only the number of values is an int. It is a handle: a copy shares its values,
 // and [Array.Clone] gives storage of its own. The zero value is the empty array.
 type Array[T any, S geom.Integer] struct {
-	size geom.Size[S]
-	data []T
+	size  geom.Size[S]
+	items []T
 }
 
 // Arr returns an array of the given size, every value zero. It panics for a negative width or
@@ -46,7 +46,7 @@ func (a Array[T, S]) Height() S {
 
 // Len returns the number of values of the array (width·height), an int whatever S is.
 func (a Array[T, S]) Len() int {
-	return len(a.data)
+	return len(a.items)
 }
 
 // Get returns a pointer into the array to the value at the index: a write through it changes the
@@ -56,7 +56,7 @@ func (a Array[T, S]) Get(index geom.Point[S]) *T {
 		panic(arrayIndexError[S]{index, a.size})
 	}
 
-	return &a.data[int(index.X)+int(index.Y)*int(a.size.Width)]
+	return &a.items[int(index.X)+int(index.Y)*int(a.size.Width)]
 }
 
 // Set stores value at the index. It panics for an index outside the array.
@@ -67,25 +67,25 @@ func (a Array[T, S]) Set(index geom.Point[S], value T) {
 // Data returns the values of the array row by row as a slice into the array: a write through it
 // changes the array, and an append to it never does. It is nil for the zero array.
 func (a Array[T, S]) Data() []T {
-	return a.data[:len(a.data):len(a.data)]
+	return a.items[:len(a.items):len(a.items)]
 }
 
 // Fill sets every value of the array to value.
 func (a Array[T, S]) Fill(value T) {
-	for i := range a.data {
-		a.data[i] = value
+	for i := range a.items {
+		a.items[i] = value
 	}
 }
 
 // Clear resets every value of the array to the zero value.
 func (a Array[T, S]) Clear() {
-	clear(a.data)
+	clear(a.items)
 }
 
 // Clone returns a copy of the array with storage of its own, its values copied as an
 // assignment copies them.
 func (a Array[T, S]) Clone() Array[T, S] {
-	return Array[T, S]{a.size, slices.Clone(a.data)}
+	return Array[T, S]{a.size, slices.Clone(a.items)}
 }
 
 // Keys returns an iterator over every index of the array, row by row.
@@ -104,8 +104,8 @@ func (a Array[T, S]) Keys() iter.Seq[geom.Point[S]] {
 // Values returns an iterator over pointers into the array to its values, in the order of Keys.
 func (a Array[T, S]) Values() iter.Seq[*T] {
 	return func(yield func(*T) bool) {
-		for i := range a.data {
-			if !yield(&a.data[i]) {
+		for i := range a.items {
+			if !yield(&a.items[i]) {
 				return
 			}
 		}
@@ -118,7 +118,7 @@ func (a Array[T, S]) All() iter.Seq2[geom.Point[S], *T] {
 	return func(yield func(geom.Point[S], *T) bool) {
 		width := int(a.size.Width)
 		for y := S(0); y < a.size.Height; y++ {
-			row := a.data[int(y)*width : (int(y)+1)*width]
+			row := a.items[int(y)*width : (int(y)+1)*width]
 			for x := range row {
 				if !yield(geom.Pt(S(x), y), &row[x]) {
 					return
@@ -139,7 +139,7 @@ func (a Array[T, S]) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Size   geom.Size[S] `json:",embed"`
 		Values []T          `json:"d"`
-	}{a.size, a.data})
+	}{a.size, a.items})
 }
 
 // UnmarshalJSON implements json.Unmarshaler, reading null as the zero array and null values as

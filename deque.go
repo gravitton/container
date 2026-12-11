@@ -12,7 +12,7 @@ import (
 // pushed to, and go vet reports a copy. The zero value is the empty deque.
 type Deque[E any] struct {
 	_     [0]sync.Mutex
-	ring  []E
+	items []E
 	front int
 	len   int
 }
@@ -29,7 +29,7 @@ func (d *Deque[E]) At(i int) E {
 		panic(dequeIndexError{i, d.len})
 	}
 
-	return d.ring[d.slot(i)]
+	return d.items[d.slot(i)]
 }
 
 // Front returns the element at the front of the deque and true, or false for the empty deque.
@@ -40,7 +40,7 @@ func (d *Deque[E]) Front() (E, bool) {
 		return zero, false
 	}
 
-	return d.ring[d.front], true
+	return d.items[d.front], true
 }
 
 // Back returns the element at the back of the deque and true, or false for the empty deque.
@@ -51,34 +51,34 @@ func (d *Deque[E]) Back() (E, bool) {
 		return zero, false
 	}
 
-	return d.ring[d.slot(d.len-1)], true
+	return d.items[d.slot(d.len-1)], true
 }
 
-// slot returns the position in the ring of the element at the index from the front.
+// slot returns the position in the items of the element at the index from the front.
 func (d *Deque[E]) slot(i int) int {
-	return (d.front + i) & (len(d.ring) - 1)
+	return (d.front + i) & (len(d.items) - 1)
 }
 
 // PushFront puts the element at the front of the deque. It allocates only where the ring is
 // full, a ring of twice the length.
 func (d *Deque[E]) PushFront(element E) {
-	if d.len == len(d.ring) {
+	if d.len == len(d.items) {
 		d.grow()
 	}
 
-	d.front = (d.front - 1) & (len(d.ring) - 1)
-	d.ring[d.front] = element
+	d.front = (d.front - 1) & (len(d.items) - 1)
+	d.items[d.front] = element
 	d.len++
 }
 
 // PushBack puts the element at the back of the deque. It allocates only where the ring is full,
 // a ring of twice the length.
 func (d *Deque[E]) PushBack(element E) {
-	if d.len == len(d.ring) {
+	if d.len == len(d.items) {
 		d.grow()
 	}
 
-	d.ring[(d.front+d.len)&(len(d.ring)-1)] = element
+	d.items[(d.front+d.len)&(len(d.items)-1)] = element
 	d.len++
 }
 
@@ -90,8 +90,8 @@ func (d *Deque[E]) PopFront() (E, bool) {
 		return zero, false
 	}
 
-	element := d.ring[d.front]
-	d.ring[d.front] = zero
+	element := d.items[d.front]
+	d.items[d.front] = zero
 	d.front = d.slot(1)
 	d.len--
 
@@ -108,26 +108,26 @@ func (d *Deque[E]) PopBack() (E, bool) {
 
 	d.len--
 	back := d.slot(d.len)
-	element := d.ring[back]
-	d.ring[back] = zero
+	element := d.items[back]
+	d.items[back] = zero
 
 	return element, true
 }
 
 // Clear removes every element of the deque, keeping its ring for the elements pushed next.
 func (d *Deque[E]) Clear() {
-	end := min(d.front+d.len, len(d.ring))
-	clear(d.ring[d.front:end])
-	clear(d.ring[:d.front+d.len-end])
+	end := min(d.front+d.len, len(d.items))
+	clear(d.items[d.front:end])
+	clear(d.items[:d.front+d.len-end])
 	d.front, d.len = 0, 0
 }
 
-// grow moves the elements into a ring of twice the length, its front first.
+// grow moves the elements into a items of twice the length, its front first.
 func (d *Deque[E]) grow() {
-	ring := make([]E, max(minRing, 2*len(d.ring)))
-	moved := copy(ring, d.ring[d.front:])
-	copy(ring[moved:], d.ring[:d.front])
-	d.ring, d.front = ring, 0
+	ring := make([]E, max(minRing, 2*len(d.items)))
+	moved := copy(ring, d.items[d.front:])
+	copy(ring[moved:], d.items[:d.front])
+	d.items, d.front = ring, 0
 }
 
 // All returns an iterator over the index and the element of every element of the deque, from its
@@ -136,7 +136,7 @@ func (d *Deque[E]) grow() {
 func (d *Deque[E]) All() iter.Seq2[int, E] {
 	return func(yield func(int, E) bool) {
 		for i := range d.len {
-			if !yield(i, d.ring[d.slot(i)]) {
+			if !yield(i, d.items[d.slot(i)]) {
 				return
 			}
 		}

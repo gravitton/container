@@ -11,7 +11,7 @@ import (
 // which alone decides that two elements are the same and must be a total order. A set is safe to
 // copy and share. The zero value is the empty set.
 type Set[E interface{ Compare(E) int }] struct {
-	elements []E
+	items []E
 }
 
 // SetOf returns the set of the given elements, in any order and with any repeats.
@@ -33,17 +33,17 @@ func SetFrom[E interface{ Compare(E) int }](elements []E) Set[E] {
 
 // Len returns the number of elements in the set.
 func (s Set[E]) Len() int {
-	return len(s.elements)
+	return len(s.items)
 }
 
 // At returns the element at the index in the order of the set. It panics for an index outside
 // the set.
 func (s Set[E]) At(i int) E {
-	if i < 0 || i >= len(s.elements) {
-		panic(setIndexError{i, len(s.elements)})
+	if i < 0 || i >= len(s.items) {
+		panic(setIndexError{i, len(s.items)})
 	}
 
-	return s.elements[i]
+	return s.items[i]
 }
 
 // Index returns the index of the element in the order of the set, the one At reads it back
@@ -65,7 +65,7 @@ func (s Set[E]) First() (E, bool) {
 		return zero, false
 	}
 
-	return s.elements[0], true
+	return s.items[0], true
 }
 
 // Last returns the last element in the order of the set and true, or false for the empty set.
@@ -76,13 +76,13 @@ func (s Set[E]) Last() (E, bool) {
 		return zero, false
 	}
 
-	return s.elements[len(s.elements)-1], true
+	return s.items[len(s.items)-1], true
 }
 
 // search returns the index of the element in the order of the set and true, or the index it
 // would be inserted at and false.
 func (s Set[E]) search(element E) (int, bool) {
-	return slices.BinarySearchFunc(s.elements, element, E.Compare)
+	return slices.BinarySearchFunc(s.items, element, E.Compare)
 }
 
 // Elements returns the elements of the set in order, and nil for the empty set.
@@ -91,23 +91,23 @@ func (s Set[E]) Elements() []E {
 		return nil
 	}
 
-	return s.AppendElements(make([]E, 0, len(s.elements)))
+	return s.AppendElements(make([]E, 0, len(s.items)))
 }
 
 // AppendElements appends the elements of Elements to dst and returns the extended slice.
 func (s Set[E]) AppendElements(dst []E) []E {
-	return append(dst, s.elements...)
+	return append(dst, s.items...)
 }
 
 // All returns an iterator over the elements of the set, in order.
 func (s Set[E]) All() iter.Seq[E] {
-	return slices.Values(s.elements)
+	return slices.Values(s.items)
 }
 
 // Backward returns an iterator over the elements of the set, in reverse order.
 func (s Set[E]) Backward() iter.Seq[E] {
 	return func(yield func(E) bool) {
-		for _, element := range slices.Backward(s.elements) {
+		for _, element := range slices.Backward(s.items) {
 			if !yield(element) {
 				return
 			}
@@ -143,8 +143,8 @@ func (s Set[E]) SymmetricDifference(other Set[E]) Set[E] {
 	})
 }
 
-// merge returns the set of the elements of s and other on a side to keep, walked once to count
-// them and once to place them. Where the result holds the elements of one set, it is that set
+// merge returns the set of the items of s and other on a side to keep, walked once to count
+// them and once to place them. Where the result holds the items of one set, it is that set
 // itself, which immutability makes safe to share.
 func (s Set[E]) merge(other Set[E], keep func(side int) bool) Set[E] {
 	switch {
@@ -192,26 +192,26 @@ func (s Set[E]) merge(other Set[E], keep func(side int) bool) Set[E] {
 // in s alone, zero in both, positive in other alone.
 func (s Set[E]) walk(other Set[E], visit func(element E, side int)) {
 	i, j := 0, 0
-	for i < len(s.elements) && j < len(other.elements) {
-		switch side := s.elements[i].Compare(other.elements[j]); {
+	for i < len(s.items) && j < len(other.items) {
+		switch side := s.items[i].Compare(other.items[j]); {
 		case side < 0:
-			visit(s.elements[i], side)
+			visit(s.items[i], side)
 			i++
 		case side > 0:
-			visit(other.elements[j], side)
+			visit(other.items[j], side)
 			j++
 		default:
-			visit(s.elements[i], side)
+			visit(s.items[i], side)
 			i++
 			j++
 		}
 	}
 
-	for _, element := range s.elements[i:] {
+	for _, element := range s.items[i:] {
 		visit(element, -1)
 	}
 
-	for _, element := range other.elements[j:] {
+	for _, element := range other.items[j:] {
 		visit(element, 1)
 	}
 }
@@ -229,12 +229,12 @@ func (s Set[E]) Encloses(other Set[E]) bool {
 		return false
 	}
 
-	for i, j := 0, 0; j < len(other.elements); {
-		if i == len(s.elements) {
+	for i, j := 0, 0; j < len(other.items); {
+		if i == len(s.items) {
 			return false
 		}
 
-		switch side := s.elements[i].Compare(other.elements[j]); {
+		switch side := s.items[i].Compare(other.items[j]); {
 		case side < 0:
 			i++
 		case side > 0:
@@ -250,8 +250,8 @@ func (s Set[E]) Encloses(other Set[E]) bool {
 
 // Intersects reports whether s and other hold an element in common.
 func (s Set[E]) Intersects(other Set[E]) bool {
-	for i, j := 0, 0; i < len(s.elements) && j < len(other.elements); {
-		switch side := s.elements[i].Compare(other.elements[j]); {
+	for i, j := 0, 0; i < len(s.items) && j < len(other.items); {
+		switch side := s.items[i].Compare(other.items[j]); {
 		case side < 0:
 			i++
 		case side > 0:
@@ -266,18 +266,18 @@ func (s Set[E]) Intersects(other Set[E]) bool {
 
 // Equal reports whether s and other hold the same elements.
 func (s Set[E]) Equal(other Set[E]) bool {
-	return slices.EqualFunc(s.elements, other.elements, same)
+	return slices.EqualFunc(s.items, other.items, same)
 }
 
 // IsEmpty reports whether the set holds no element.
 func (s Set[E]) IsEmpty() bool {
-	return len(s.elements) == 0
+	return len(s.items) == 0
 }
 
 // MarshalJSON implements json.Marshaler with the elements as an array in order, null for the
 // empty set.
 func (s Set[E]) MarshalJSON() ([]byte, error) {
-	return json.Marshal(s.elements)
+	return json.Marshal(s.items)
 }
 
 // UnmarshalJSON implements json.Unmarshaler, reading an array of elements in any order and
