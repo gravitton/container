@@ -148,6 +148,17 @@ func (d *Deque[E]) IsEmpty() bool {
 	return d.len == 0
 }
 
+// Snapshot passes the state of the deque to visit, a pointer to one value at a time, as the
+// package doc says: its ring, the position of its front on it and its length. Deques made by the
+// same calls, restores among them, pass the same values, and deques of the same elements made by
+// other calls may pass others. A capture is restored into a deque of the same element type; one
+// cut short leaves the deque in no state to rely on.
+func (d *Deque[E]) Snapshot(visit func(pointer any)) {
+	visit(&d.items)
+	visit(&d.front)
+	visit(&d.len)
+}
+
 // minRing is the length of the first ring a push allocates, a power of two as every ring is.
 const minRing = 4
 

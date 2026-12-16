@@ -168,6 +168,13 @@ func (a *Array[T, S]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// Snapshot passes the values of the array to visit, a pointer to their slice, as the package doc
+// says; its size is no state of it. A capture is restored into an array of the same size: one of
+// another leaves this array in no state to rely on.
+func (a Array[T, S]) Snapshot(visit func(pointer any)) {
+	visit(&a.items)
+}
+
 // validateSize returns the error of a size no array has: a negative width or height, or a
 // product past the largest int, counted in uint64 so that a side wider than an int cannot wrap.
 func validateSize[S geom.Integer](size geom.Size[S]) error {

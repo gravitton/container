@@ -23,6 +23,15 @@
 //
 // The zero value of every container is the empty one, ready to use.
 //
+// # Snapshots
+//
+// [Array.Snapshot] and [Deque.Snapshot] pass the state of a container to a function, a pointer to
+// one value at a time in a fixed order, to hash it, capture it, or restore a capture into it
+// before the function returns, a slice with its length. Each is plain data or a slice of plain
+// data: booleans, numbers, and arrays and structs of them, with no pointer, slice, string, map,
+// interface, channel or function within. The function may panic for an element type that is not
+// plain data.
+//
 // # Allocations
 //
 // A push to a [Deque] allocates only where its ring is full, a ring of twice the length, and

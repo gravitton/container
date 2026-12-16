@@ -2,6 +2,7 @@ package container_test
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -470,6 +471,59 @@ func TestDeque_IsEmpty(t *testing.T) {
 	})
 }
 
+func TestDeque_Snapshot(t *testing.T) {
+	t.Run("a restore gives back the elements", func(t *testing.T) {
+		for _, test := range testDeques() {
+			taken := captureOf(test.deque)
+			test.deque.Clear()
+			for i := range 20 {
+				test.deque.PushFront(i)
+			}
+			taken.rewind()
+			test.deque.Snapshot(taken.Visit)
+
+			assert.True(t, taken.isWhole(), fmt.Sprint(test.elements, ": "))
+			assert.Equal(t, dequeElements(test.deque), test.elements, fmt.Sprint(test.elements, ": "))
+		}
+	})
+	t.Run("a restore into the zero deque gives back the elements", func(t *testing.T) {
+		for _, test := range testDeques() {
+			taken := captureOf(test.deque)
+			restored := &Deque[int]{}
+			taken.rewind()
+			restored.Snapshot(taken.Visit)
+
+			assert.Equal(t, dequeElements(restored), test.elements, fmt.Sprint(test.elements, ": "))
+		}
+	})
+	t.Run("pushes and pops after a restore continue from it", func(t *testing.T) {
+		for _, test := range testDeques() {
+			taken := captureOf(test.deque)
+			test.deque.PushBack(99)
+			taken.rewind()
+			test.deque.Snapshot(taken.Visit)
+			test.deque.PushFront(-1)
+			test.deque.PushBack(-2)
+			test.deque.PopFront()
+
+			assert.Equal(t, dequeElements(test.deque), append(slices.Clone(test.elements), -2), fmt.Sprint(test.elements, ": "))
+		}
+	})
+	t.Run("deques made by the same calls pass the same values", func(t *testing.T) {
+		first, _ := testDeque(17)
+		second, _ := testDeque(17)
+
+		assert.Equal(t, captureOf(first).values, captureOf(second).values)
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		d, _ := testDeque(17)
+
+		assert.Allocates(t, func() {
+			d.Snapshot(discard)
+		}, 0)
+	})
+}
+
 func ExampleDeque() {
 	var body Deque[geom.Point[int]]
 	body.PushBack(geom.Pt(2, 1))
@@ -535,4 +589,77 @@ func testDeque(n int) (*Deque[int], []int) {
 	}
 
 	return d, elements
+}
+
+// captureOf returns a capture of the state of the deque.
+func captureOf(d *Deque[int]) *capture {
+	taken := &capture{}
+	d.Snapshot(taken.Visit)
+
+	return taken
+}
+
+// capture is a visitor that records a copy of every value it is given, or, rewound, puts the
+// values back in the order recorded, a slice in the memory it has where it has room.
+type capture struct {
+	// values is the copies recorded, a slice in memory of its own.
+	values []any
+	// restoring reports whether the capture was rewound, to put the values back.
+	restoring bool
+	// next is the index of the value to put back next.
+	next int
+	// failed reports whether a restore was given a value of another type than recorded next.
+	failed bool
+}
+
+func (c *capture) Visit(pointer any) {
+	target := reflect.ValueOf(pointer).Elem()
+	if !c.restoring {
+		c.values = append(c.values, copyOf(target))
+		return
+	}
+
+	if c.failed || c.next == len(c.values) || reflect.TypeOf(c.values[c.next]) != target.Type() {
+		c.failed = true
+		return
+	}
+
+	recorded := reflect.ValueOf(c.values[c.next])
+	c.next++
+	if target.Kind() != reflect.Slice {
+		target.Set(recorded)
+		return
+	}
+
+	if recorded.Len() > target.Cap() {
+		target.Set(reflect.MakeSlice(target.Type(), recorded.Len(), recorded.Len()))
+	}
+	target.SetLen(recorded.Len())
+	reflect.Copy(target, recorded)
+}
+
+// rewind makes the capture put back what it recorded, from the first value.
+func (c *capture) rewind() {
+	c.restoring, c.next, c.failed = true, 0, false
+}
+
+// isWhole reports whether a restore put back every value recorded, and no other.
+func (c *capture) isWhole() bool {
+	return !c.failed && c.next == len(c.values)
+}
+
+// copyOf returns a copy of the value, a slice in memory of its own.
+func copyOf(value reflect.Value) any {
+	if value.Kind() != reflect.Slice {
+		return value.Interface()
+	}
+
+	copied := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+	reflect.Copy(copied, value)
+
+	return copied.Interface()
+}
+
+// discard keeps nothing of the value it is given.
+func discard(any) {
 }

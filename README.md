@@ -83,6 +83,8 @@ for i := range values {
 
 data, err := json.Marshal(a)   // {"w":4,"h":3,"d":[…]}, the values row by row
 err = json.Unmarshal(data, &a) // and back; an error where the values do not fill the size
+
+a.Snapshot(visit) // a pointer to the values, to hash, capture or restore them in place
 ```
 
 ### Sets
@@ -159,6 +161,8 @@ for i, cell := range body.All() { // from the front to the back
 }
 
 body.Clear() // keeps the ring, so the next pushes allocate nothing
+
+body.Snapshot(visit) // a pointer to its ring, its front and its length in turn, likewise
 ```
 
 Full reference: [pkg.go.dev][link-go-dev-reference].

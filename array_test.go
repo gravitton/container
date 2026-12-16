@@ -626,6 +626,49 @@ func FuzzArray_JSON(f *testing.F) {
 	})
 }
 
+func TestArray_Snapshot(t *testing.T) {
+	t.Run("a restore gives back the values", func(t *testing.T) {
+		for _, size := range testArraySizes() {
+			a := testArray(size)
+			values := arrayValues(a)
+			taken := &capture{}
+			a.Snapshot(taken.Visit)
+			a.Fill(-1)
+			taken.rewind()
+			a.Snapshot(taken.Visit)
+
+			assert.True(t, taken.isWhole(), size.String()+": ")
+			assert.Equal(t, arrayValues(a), values, size.String()+": ")
+		}
+	})
+	t.Run("a restore through a copy changes the array", func(t *testing.T) {
+		a := testArray(geom.Sz(4, 3))
+		values := arrayValues(a)
+		taken := &capture{}
+		a.Snapshot(taken.Visit)
+		a.Clear()
+		taken.rewind()
+		copied := a
+		copied.Snapshot(taken.Visit)
+
+		assert.Equal(t, arrayValues(a), values)
+	})
+	t.Run("passes the values alone", func(t *testing.T) {
+		a := testArray(geom.Sz(4, 3))
+		taken := &capture{}
+		a.Snapshot(taken.Visit)
+
+		assert.Equal(t, taken.values, []any{arrayValues(a)})
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		a := testArray(geom.Sz(4, 3))
+
+		assert.Allocates(t, func() {
+			a.Snapshot(discard)
+		}, 0)
+	})
+}
+
 func ExampleArr() {
 	a := Arr[int](geom.Sz(4, 3))
 	small := Arr[uint8](geom.Sz[int16](320, 200))
