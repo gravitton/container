@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - `Array.Snapshot` and `Deque.Snapshot`, which pass the state of a container, a pointer at a time, to a function that hashes, captures or restores it
 
 ### Changed
-- Require `geometry` v1.26.0
+- Require `geometry` v1.27.0
 
 ## [v1.1.1](https://github.com/gravitton/container/compare/v1.1.0...v1.1.1) (2026-12-03)
 
