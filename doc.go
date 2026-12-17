@@ -35,10 +35,10 @@
 // # Allocations
 //
 // A push to a [Deque] allocates only where its ring is full, a ring of twice the length, and
-// [Deque.Clear] keeps the ring. A slice or set result is allocated once, at its final size, and each slice result has an
-// Append form that allocates nothing once the caller's slice has room. [SetOf] allocates once,
-// for its copy of the elements, and [SetFrom] nothing. A read, a write and a test allocate
-// nothing; [Array.Data] is a read, the array's own storage rather than a result.
+// [Deque.Clear] keeps the ring. A slice or set result is allocated once, at its final size, and
+// each slice result has an Append form that allocates nothing once the caller's slice has room.
+// [SetOf] allocates once, for its copy of the elements, and [SetFrom] nothing. A read, a write and
+// a test allocate nothing; [Array.Data] is a read, the array's own storage rather than a result.
 //
 // # Panics
 //

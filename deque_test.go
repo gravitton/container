@@ -659,7 +659,3 @@ func copyOf(value reflect.Value) any {
 
 	return copied.Interface()
 }
-
-// discard keeps nothing of the value it is given.
-func discard(any) {
-}

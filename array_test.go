@@ -751,6 +751,10 @@ func testArray(size geom.Size[int]) Array[int, int] {
 }
 
 var (
+	// discard keeps nothing of the value it is given, held in a variable so the compiler cannot
+	// see through a call of it.
+	discard = func(any) {}
+
 	sinkArray Array[int, int]
 	sinkPoint geom.Point[int]
 	sinkBool  bool

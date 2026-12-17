@@ -171,7 +171,7 @@ func (a *Array[T, S]) UnmarshalJSON(data []byte) error {
 // Snapshot passes the values of the array to visit, a pointer to their slice, as the package doc
 // says; its size is no state of it. A capture is restored into an array of the same size: one of
 // another leaves this array in no state to rely on.
-func (a Array[T, S]) Snapshot(visit func(pointer any)) {
+func (a *Array[T, S]) Snapshot(visit func(pointer any)) {
 	visit(&a.items)
 }
 
