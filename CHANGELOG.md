@@ -3,7 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
-and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
+and this project follows [Semantic Versioning](http://semver.org/spec/v2.0.0.html) with one deliberate exception:
+
+**a breaking change may ship in a minor release.** Breaking changes are avoided where the cost is reasonable, but a
+Go major version changes the import path for every user, and for a package with a small user base that is often the
+more expensive of the two. A breaking change opens its entry with **breaking**, and a release summarized by theme
+opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
 ## [Unreleased](https://github.com/gravitton/container/compare/v1.2.0...main)
